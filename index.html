@@ -24,9 +24,12 @@
 <body>
 <!-- Z2 Ops: a thin, Z2-branded front door for the Google Apps Script app. All data stays in the Z2 Google account. -->
 <div id="load" role="status"><img src="icon-192.png" alt=""><div>Opening Z2 Ops…</div></div>
-<iframe id="app" title="Z2 Ops" allow="camera; clipboard-write"
-        src="https://script.google.com/macros/s/AKfycbyub0v3U57NyMoSHms3TYrI-B-wxQBsXa4lxUcHMssjlflzW6VCNCJie23DIFbeY-LAbw/exec"></iframe>
+<iframe id="app" title="Z2 Ops" allow="camera; clipboard-write"></iframe>
 <script>
+  // The Z2 Ops app (Google Apps Script). Links such as ?ack=… or ?resolve=… from phone alerts are passed through.
+  var APP = 'https://script.google.com/macros/s/AKfycbyub0v3U57NyMoSHms3TYrI-B-wxQBsXa4lxUcHMssjlflzW6VCNCJie23DIFbeY-LAbw/exec';
+  var q = location.search && /^\?(ack|resolve)=/.test(location.search) ? location.search : '';
+  document.getElementById('app').src = APP + q;
   document.getElementById('app').addEventListener('load', function () {
     var l = document.getElementById('load'); if (l) l.remove();
   });
