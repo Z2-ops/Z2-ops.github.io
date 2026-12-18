@@ -1,7 +1,7 @@
 {
-  "name": "Z2 Ops",
-  "short_name": "Z2 Ops",
-  "description": "Z2 operations app for managers on duty",
+  "name": "Z2 Hub",
+  "short_name": "Z2 Hub",
+  "description": "Z2 Hub: operations and finance app for the Z2 team",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
