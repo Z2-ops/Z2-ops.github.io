@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Z2 Ops</title>
-<meta name="description" content="Z2 operations app for managers on duty">
+<title>Z2 Hub</title>
+<meta name="description" content="Z2 Hub: operations and finance app for the Z2 team">
 <meta name="theme-color" content="#1B1B1B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Z2 Ops">
+<meta name="apple-mobile-web-app-title" content="Z2 Hub">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
   html, body { margin: 0; height: 100%; background: #F6F4F1; }
@@ -22,11 +22,11 @@
 </style>
 </head>
 <body>
-<!-- Z2 Ops: a thin, Z2-branded front door for the Google Apps Script app. All data stays in the Z2 Google account. -->
-<div id="load" role="status"><img src="icon-192.png" alt=""><div>Opening Z2 Ops…</div></div>
-<iframe id="app" title="Z2 Ops" allow="camera; clipboard-write"></iframe>
+<!-- Z2 Hub: a thin, Z2-branded front door for the Google Apps Script app. All data stays in the Z2 Google account. -->
+<div id="load" role="status"><img src="icon-192.png" alt=""><div>Opening Z2 Hub…</div></div>
+<iframe id="app" title="Z2 Hub" allow="camera; clipboard-write"></iframe>
 <script>
-  // The Z2 Ops app (Google Apps Script). Links such as ?ack=… or ?resolve=… from phone alerts are passed through.
+  // The Z2 Hub app (Google Apps Script). Links such as ?ack=… or ?resolve=… from phone alerts are passed through.
   var APP = 'https://script.google.com/macros/s/AKfycbyub0v3U57NyMoSHms3TYrI-B-wxQBsXa4lxUcHMssjlflzW6VCNCJie23DIFbeY-LAbw/exec';
   var q = location.search && /^\?(ack|resolve)=/.test(location.search) ? location.search : '';
   document.getElementById('app').src = APP + q;
