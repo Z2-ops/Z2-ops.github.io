@@ -19,12 +19,15 @@
   #load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
           gap: 14px; background: #F6F4F1; color: #5A5A5A; font: 600 15px system-ui, sans-serif; z-index: 2; }
   #load img { width: 96px; height: 96px; border-radius: 50%; }
+  #leave { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #1B1B1B; color: #fff; padding: 12px 18px;
+           border-radius: 22px; font: 600 15px system-ui, sans-serif; z-index: 3; display: none; }
 </style>
 </head>
 <body>
 <!-- Z2 Hub: a thin, Z2-branded front door for the Google Apps Script app. All data stays in the Z2 Google account. -->
 <div id="load" role="status"><img src="icon-192.png" alt=""><div>Opening Z2 Hub…</div></div>
 <iframe id="app" title="Z2 Hub" allow="camera; clipboard-write"></iframe>
+<div id="leave" role="status">Tap Back again to leave</div>
 <script>
   // The Z2 Hub app (Google Apps Script). Links such as ?ack=… or ?resolve=… from phone alerts are passed through.
   var APP = 'https://script.google.com/macros/s/AKfycbyub0v3U57NyMoSHms3TYrI-B-wxQBsXa4lxUcHMssjlflzW6VCNCJie23DIFbeY-LAbw/exec';
@@ -32,6 +35,26 @@
   document.getElementById('app').src = APP + q;
   document.getElementById('app').addEventListener('load', function () {
     var l = document.getElementById('load'); if (l) l.remove();
+  });
+  // Phone Back button (version 19). Without this, Back left the app at once. Now this page keeps one step in the browser's
+  // history to catch Back: inside the app, Back goes to the previous screen (the app is told "back"); on Home, the first Back
+  // shows "Tap Back again to leave" and only a second Back within 2.5 seconds leaves.
+  var inner = null, depth = 0, warned = 0, leaving = false;
+  window.addEventListener('message', function (e) {
+    var host = ''; try { host = new URL(e.origin).hostname; } catch (x) {}
+    if (!/\.googleusercontent\.com$/.test(host) || !e.data || e.data.z2 !== 'depth') return;
+    inner = e.source; depth = Number(e.data.d) || 0;
+  });
+  history.replaceState({ z2: 'base' }, '');
+  history.pushState({ z2: 'app' }, '');
+  window.addEventListener('popstate', function () {
+    if (leaving) return;
+    if (depth > 0 && inner) { inner.postMessage({ z2: 'back' }, '*'); history.pushState({ z2: 'app' }, ''); return; }
+    if (Date.now() - warned < 2500) { leaving = true; history.back(); return; }
+    warned = Date.now();
+    history.pushState({ z2: 'app' }, '');
+    var t = document.getElementById('leave'); t.style.display = 'block';
+    setTimeout(function () { t.style.display = 'none'; }, 2500);
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
