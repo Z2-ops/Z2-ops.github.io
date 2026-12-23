@@ -56,7 +56,54 @@
     var t = document.getElementById('leave'); t.style.display = 'block';
     setTimeout(function () { t.style.display = 'none'; }, 2500);
   });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  var SW = 'serviceWorker' in navigator ? navigator.serviceWorker.register('sw.js') : null;
+  if (SW) SW.catch(function () {});
+
+  // Version 48: phone alerts (Firebase Cloud Messaging). The app inside the frame cannot ask the phone itself, so it asks this
+  // page: {z2:'push', op:'state'|'on'|'off'}; this page answers {z2:'push', state:'none'|'ask'|'blocked'|'on', token, phone, err}.
+  // Only public values here (they identify the Firebase project; they are not passwords).
+  var FB = { apiKey: 'AIzaSyAy87mQONMnvioiE6_zPueenyBAxRwc5qI', authDomain: 'z2-hub-alerts.firebaseapp.com', projectId: 'z2-hub-alerts',
+             storageBucket: 'z2-hub-alerts.firebasestorage.app', messagingSenderId: '572870422800', appId: '1:572870422800:web:9b4011871c114ddd123595' };
+  var VAPID = 'BJO0O1agjtp4M6_4e0VlC4Y6ZlZjBBucnU7SExP8lTkgFKjzQQ5W2Fj-xk_1f_d7PfYaTc_0f_CkODGNSpDle4U';
+  var fbReady = null;
+  function loadJs(src) { return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { bad(new Error('Could not load ' + src)); }; document.head.appendChild(s); }); }
+  function messaging() {
+    if (!fbReady) fbReady = loadJs('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js')
+      .then(function () { return loadJs('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js'); })
+      .then(function () { if (!firebase.apps.length) firebase.initializeApp(FB); return firebase.messaging(); });
+    return fbReady;
+  }
+  function pushSupported() { return !!(SW && 'Notification' in window && 'PushManager' in window); }
+  function phoneName() {
+    var ua = navigator.userAgent, m = ua.match(/Android [\d.]+; ([^;)]+?)(?: Build|\))/);
+    var model = m ? m[1].trim() : /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Windows/.test(ua) ? 'Windows computer' : /Mac/.test(ua) ? 'Mac' : 'Phone';
+    if (model === 'K') model = 'Android phone';   // newer Chrome hides the model
+    var b = /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Edg\//.test(ua) ? 'Edge' : /Firefox/.test(ua) ? 'Firefox' : /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'browser';
+    return model + ' · ' + b;
+  }
+  function getTok() {
+    return Promise.all([messaging(), navigator.serviceWorker.ready]).then(function (x) {
+      return x[0].getToken({ vapidKey: VAPID, serviceWorkerRegistration: x[1] });
+    });
+  }
+  function pushState(op) {
+    if (!pushSupported()) return Promise.resolve({ state: 'none', ios: /iPhone|iPad/.test(navigator.userAgent) });
+    var perm = Notification.permission;
+    if (op === 'off') return messaging().then(function (m) { return m.deleteToken(); }).then(function () { return { state: perm === 'granted' ? 'off' : 'ask' }; }, function () { return { state: 'off' }; });
+    if (perm === 'denied') return Promise.resolve({ state: 'blocked' });
+    var ask = op === 'on' && perm !== 'granted' ? Notification.requestPermission() : Promise.resolve(perm);
+    return ask.then(function (p) {
+      if (p === 'denied') return { state: 'blocked' };
+      if (p !== 'granted') return { state: 'ask' };
+      return getTok().then(function (t) { return t ? { state: 'on', token: t, phone: phoneName() } : { state: 'ask', err: 'No alert address from the phone.' }; });
+    }).catch(function (e) { return { state: 'error', err: String(e && e.message || e).slice(0, 200) }; });
+  }
+  window.addEventListener('message', function (e) {
+    var host = ''; try { host = new URL(e.origin).hostname; } catch (x) {}
+    if (!/\.googleusercontent\.com$/.test(host) || !e.data || e.data.z2 !== 'push') return;
+    var src = e.source;
+    pushState(e.data.op).then(function (r) { r.z2 = 'push'; r.op = e.data.op; try { src.postMessage(r, '*'); } catch (x) {} });
+  });
 </script>
 </body>
 </html>
