@@ -59,6 +59,14 @@
   var SW = 'serviceWorker' in navigator ? navigator.serviceWorker.register('sw.js') : null;
   if (SW) SW.catch(function () {});
 
+  // Version 55: an alert cleared in the app also leaves this phone's notification bar (the tag is the alert's id).
+  window.addEventListener('message', function (e) {
+    var host = ''; try { host = new URL(e.origin).hostname; } catch (x) {}
+    if (!SW || !/\.googleusercontent\.com$/.test(host) || !e.data || e.data.z2 !== 'notifClear' || !Array.isArray(e.data.ids)) return;
+    var ids = e.data.ids.map(String);
+    navigator.serviceWorker.ready.then(function (r) { return r.getNotifications(); }).then(function (l) { l.forEach(function (n) { if (ids.indexOf(n.tag) >= 0) n.close(); }); }).catch(function () {});
+  });
+
   // Version 48: phone alerts (Firebase Cloud Messaging). The app inside the frame cannot ask the phone itself, so it asks this
   // page: {z2:'push', op:'state'|'on'|'off'}; this page answers {z2:'push', state:'none'|'ask'|'blocked'|'on', token, phone, err}.
   // Only public values here (they identify the Firebase project; they are not passwords).
