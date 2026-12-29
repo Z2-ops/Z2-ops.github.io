@@ -20,10 +20,15 @@ self.addEventListener('push', function (e) {
   if (d.id && pr >= 5 && d.a === 'ack') acts.push({ action: 'open', title: 'Open' });
   var opt = {
     body: d.m || '', tag: d.id || ('z2-' + (d.ms || Date.now())), renotify: true, icon: 'icon-192.png', badge: 'favicon-32.png',
-    data: d, actions: acts, silent: pr <= 2, requireInteraction: pr >= 5,
-    vibrate: pr >= 5 ? [800, 200, 800, 200, 800, 200, 1200] : pr <= 2 ? [] : [300, 120, 300]
+    data: d, actions: acts, silent: pr <= 2, requireInteraction: pr >= 5
   };
-  e.waitUntil(self.registration.showNotification((pr >= 5 ? '🚨 ' : '') + (d.t || 'Z2 Hub'), opt));
+  // A silent alert must not name a vibration, not even an empty one: Chrome then refuses the alert and shows its own text
+  // "This site has been updated in the background" (seen 30 Dec 2026).
+  if (pr > 2) opt.vibrate = pr >= 5 ? [800, 200, 800, 200, 800, 200, 1200] : [300, 120, 300];
+  var title = (pr >= 5 ? '🚨 ' : '') + (d.t || 'Z2 Hub');
+  // Whatever a phone does not accept: the alert is shown in its plainest form, never lost.
+  e.waitUntil(Promise.resolve().then(function () { return self.registration.showNotification(title, opt); })
+    .catch(function () { return self.registration.showNotification(title, { body: opt.body, tag: opt.tag, data: d, icon: 'icon-192.png' }); }));
 });
 
 function openApp(q) {
