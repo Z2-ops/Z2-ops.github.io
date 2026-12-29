@@ -59,6 +59,15 @@
   var SW = 'serviceWorker' in navigator ? navigator.serviceWorker.register('sw.js') : null;
   if (SW) SW.catch(function () {});
 
+  // This phone's own code (approved phones). iPhones clear what the app keeps inside the frame, so it is kept here as well.
+  window.addEventListener('message', function (e) {
+    var host = ''; try { host = new URL(e.origin).hostname; } catch (x) {}
+    if (!/\.googleusercontent\.com$/.test(host) || !e.data || e.data.z2 !== 'dev' || !/^[0-9a-f]{24}$/.test(e.data.d)) return;
+    try { if (e.source.top !== window) return; } catch (x) { return; }
+    var d = ''; try { d = localStorage.getItem('z2dev') || ''; if (!/^[0-9a-f]{24}$/.test(d)) { d = e.data.d; localStorage.setItem('z2dev', d); } } catch (x) { d = e.data.d; }
+    e.source.postMessage({ z2: 'dev', d: d }, e.origin);
+  });
+
   // Version 55: an alert cleared in the app also leaves this phone's notification bar (the tag is the alert's id).
   window.addEventListener('message', function (e) {
     var host = ''; try { host = new URL(e.origin).hostname; } catch (x) {}
