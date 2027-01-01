@@ -43,9 +43,12 @@
   window.addEventListener('message', function (e) {
     var host = ''; try { host = new URL(e.origin).hostname; } catch (x) {}
     if (!/\.googleusercontent\.com$/.test(host) || !e.data || e.data.z2 !== 'depth') return;
-    inner = e.source; depth = Number(e.data.d) || 0;
+    inner = e.source; depth = Number(e.data.d) || 0; tell();
   });
-  history.replaceState({ z2: 'base' }, '');
+  // v136: an alert that stands for several things opens "Waiting for you" inside the app, as soon as the app is there.
+  var want = /^\?open=wait$/.test(location.search), tell = function () { if (!want || !inner) return; want = false; inner.postMessage({ z2: 'open' }, '*'); };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.z2 === 'open') { want = true; tell(); } });
+  history.replaceState({ z2: 'base' }, '', location.pathname);
   history.pushState({ z2: 'app' }, '');
   window.addEventListener('popstate', function () {
     if (leaving) return;
