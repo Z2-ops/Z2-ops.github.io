@@ -35,7 +35,7 @@ function openApp(q) {
   var url = FRONT + (q || '');
   return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
     for (var i = 0; i < list.length; i++) {
-      if (list[i].url.indexOf(FRONT) === 0 && 'focus' in list[i]) { if (q && list[i].navigate) return list[i].navigate(url).then(function (c) { return c && c.focus(); }); return list[i].focus(); }
+      if (list[i].url.indexOf(FRONT) === 0 && 'focus' in list[i]) { if (q === '?open=wait') { list[i].postMessage({ z2: 'open' }); return list[i].focus(); } if (q && list[i].navigate) return list[i].navigate(url).then(function (c) { return c && c.focus(); }); return list[i].focus(); }
     }
     return self.clients.openWindow(url);
   });
@@ -52,5 +52,5 @@ self.addEventListener('notificationclick', function (e) {
     return;
   }
   if (e.action === 'resolve' && d.id) { e.waitUntil(openApp('?resolve=' + encodeURIComponent(d.id) + who)); return; }
-  e.waitUntil(openApp(''));
+  e.waitUntil(openApp(d.w === '1' ? '?open=wait' : ''));   // v136: a joined alert opens "Waiting for you"
 });
